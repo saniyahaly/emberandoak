@@ -2,9 +2,20 @@
 
 Ember & Oak is a Pakistani restaurant website with table reservations, reservation-linked food pre-orders, and separate customer and staff workspaces. The menu includes 18 dishes across five categories, with prices in PKR and locally served WebP images.
 
+- [Live website on Vercel](https://emberandoak-snowy.vercel.app)
+- [Public GitHub repository](https://github.com/saniyahaly/emberandoak)
+
 ## Stack
 
 Next.js App Router, React, TypeScript, Tailwind CSS v4, Better Auth, Drizzle ORM, and PostgreSQL on Neon. The project uses Node.js **24.x** and npm's committed lockfile.
+
+## Implemented features
+
+- Public menu with category filters, availability, vegetarian labels, featured dishes, and local food images.
+- Customer accounts, separate staff sign-in, and server-side role checks. Password recovery supports expiring, single-use tokens and session revocation.
+- Table availability, booking requests, reservation history, cancellation, and protection against overlapping reservations.
+- Customer carts and reservation-linked pre-orders with server-calculated prices, duplicate-submission protection, and order history.
+- Administrator tools for restaurant operations and a waiter workspace for completing eligible orders.
 
 ## Roles
 
@@ -19,9 +30,11 @@ Start at [localhost:3000](http://localhost:3000/). Customer sign-in is at [/logi
 
 ## Local setup
 
-Install Node.js 24 and open this repository from its root.
+Install Node.js 24 and clone the repository. If you already have a checkout, run the installation commands from its root.
 
 ```powershell
+git clone https://github.com/saniyahaly/emberandoak.git
+Set-Location emberandoak
 npm.cmd ci
 if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 ```
@@ -38,6 +51,12 @@ Copy the template only when creating a fresh local configuration. Replace its pl
 | `RESERVATION_DURATION_MINUTES` | Optional | Defaults to 90 minutes. Accepted range is 15–600 whole minutes. |
 
 Vercel supplies `VERCEL`. Keep its automatically exposed system environment variables enabled so the app can select the trusted `x-vercel-forwarded-for` header. Next.js sets `NODE_ENV` through the command being run. `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` are for the deliberate local administrator bootstrap script. Keep them out of the deployed environment. The regression suite uses `EMBER_REGRESSION_DATABASE_URL`, optional `EMBER_STEP76` and `EMBER_UI_CHROME`, and manages its own temporary mail capture.
+
+## Database architecture
+
+Neon hosts PostgreSQL. Drizzle defines the schema and runs parameterized queries. Better Auth stores accounts, sessions, verification tokens, and shared rate-limit counters in PostgreSQL.
+
+Menu categories group dishes with integer PKR prices and local image paths. Reservations associate a customer with a restaurant table, and PostgreSQL exclusion constraints protect against overlapping bookings. Carts are scoped to a customer. Orders reference a confirmed reservation, and order items retain the dish name and unit price recorded at checkout. Checkout is transactional, and a database trigger closes pending orders when their reservation is cancelled.
 
 ## Database setup
 
@@ -75,7 +94,9 @@ npm.cmd audit
 
 The fixture creates synthetic accounts with per-run passwords and intercepts recovery mail.
 
-## Vercel setup after approval
+## Vercel deployment
+
+The production site runs on Vercel at [emberandoak-snowy.vercel.app](https://emberandoak-snowy.vercel.app). The release branch is `main` in the [public GitHub repository](https://github.com/saniyahaly/emberandoak). Use the following settings when reproducing the deployment or configuring a staging environment.
 
 1. Connect a dedicated Ember & Oak GitHub repository and select `main` as the production branch. Select the Next.js preset and repository root. Use Node.js 24.x, `npm ci` and `npm run build`. Let Vercel handle the framework output directory. [Vercel project settings](https://vercel.com/docs/project-configuration/project-settings) [Node.js runtimes](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
 2. Configure the three required values in the production environment. Use a verified TLS Neon pooler endpoint near the application region. Configure a separate database and auth origin for preview environments that need data. [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)
@@ -87,4 +108,4 @@ The fixture creates synthetic accounts with per-run passwords and intercepts rec
 
 [MENU-PHOTOS.md](MENU-PHOTOS.md) documents the local ImageGen illustrations, prompts and the original Wikimedia credits. [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) records the visual system. [FINAL-AUDIT.md](FINAL-AUDIT.md) records recent database and regression results.
 
-Checkout records pre-orders and payment is collected at the restaurant. Recovery works with the isolated transport fixture, with actual inbox delivery pending configuration and verification. Production proxy and cookie behavior still need staging verification.
+Checkout records pre-orders and payment is collected at the restaurant. The final production checks are live password recovery email delivery, session cookie flags, and shared login rate limiting through Vercel's proxy. Recovery passed with intercepted email, and proxy behavior remains to be verified on the deployed site.

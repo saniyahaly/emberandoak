@@ -1,8 +1,26 @@
 ﻿# Step 74 — Comprehensive Security and Functionality Audit
 
+## Step 78 — Final assignment documentation
+
+Ember & Oak is live on Vercel. A read-only public check verified HTTP 200 for the homepage and menu and confirmed that the public GitHub repository is reachable. The local checkout tracks `origin/main` for the Ember & Oak repository.
+
+- [Production website](https://emberandoak-snowy.vercel.app)
+- [Production menu](https://emberandoak-snowy.vercel.app/menu)
+- [Public GitHub repository](https://github.com/saniyahaly/emberandoak)
+
+### Final production checks
+
+| Check | Status |
+| --- | --- |
+| Live password recovery email delivery | Pending. Request a reset for an approved test inbox and verify receipt and successful completion. The isolated suite used intercepted email. |
+| Production session cookie flags | Pending. Inspect cookies after a controlled HTTPS sign-in and verify Secure, HttpOnly and the expected SameSite setting. The earlier check covered the HTTPS configuration locally. |
+| Proxy-based login rate limiting | Pending. Verify trusted client IP handling and the shared 429 response through Vercel using controlled test traffic. The earlier suite verified shared counters on isolated application instances. |
+
+The public availability check used guest requests. Earlier audit sections record their respective local or pre-deployment state.
+
 ## Step 77.1 — GitHub and Vercel preparation
 
-The existing Ember & Oak repository was verified at `C:\Projects\emberandoak`. It started on `master` with one reachable commit and no remotes. The local release branch is `main`.
+At the start of preparation, the Ember & Oak repository was on `master` with no remotes. The release branch was renamed to `main`.
 
 - The secret review compared private local configuration values and credential patterns against working files and Git history, including reflog commits. The review found no evidence of committed credentials. Fixture passwords and mock mail keys are generated per run.
 - Git ignore rules cover private environment files, certificates and keys, build and hosting artifacts, temporary files, logs, database exports and test credentials. The root `.env.example` is the placeholder-only exception. Two unused local schema copies are excluded.
@@ -10,7 +28,7 @@ The existing Ember & Oak repository was verified at `C:\Projects\emberandoak`. I
 - The production build, TypeScript, ESLint and Drizzle consistency check passed. npm audit reported zero vulnerabilities. The isolated PostgreSQL and Chromium suite passed all role, booking, checkout, recovery, rate-limit, menu population, administrator CRUD and responsive UI checks.
 - Read-only Neon verification confirmed certificate-verified TLS to a pooled endpoint, six journal entries, 18 menu items and the shared rate-limit table. Better Auth's HTTPS cookie configuration produced Secure, HttpOnly and SameSite=Lax attributes. The Vercel proxy, deployed cookies and actual recovery inbox delivery remain staging checks.
 
-See [README.md](README.md) for local setup, production settings and deployment prerequisites. The preparation used read-only live access and local verification. GitHub publication and Vercel deployment remain separate steps.
+See [README.md](README.md) for local setup and deployment settings. This preparation used read-only database access and local verification.
 
 ## Step 76 — Complete menu population
 
@@ -90,7 +108,7 @@ On 2 December 2026, `npx.cmd drizzle-kit migrate` applied `0005_auth_rate_limit`
 - The read-only preflight connected to the configured Neon target over certificate-verified TLS 1.3. The known Ember & Oak application schema and all five prior SQL hashes and journal timestamps matched. Migration 0005 was the sole pending file. Catalog checks found no conflicting limiter relations or types.
 - The read-only postflight verified four required columns on `public.auth_rate_limit`. The primary key on `id`, unique constraint on `key`, and three valid indexes include the explicit B-tree index on `last_request`. The new table contained zero rows immediately after migration.
 - All 11 existing tables matched before and after on row counts, salted whole-row fingerprints, column definitions, constraints, indexes and triggers. The existing schema retained 118 validated constraints and 35 valid indexes, including both reservation overlap exclusions. The enabled reservation trigger and its order-cancellation function definition matched exactly. Fingerprints and credential material were kept out of the output and report.
-- Existing counts stayed at three users, three credential accounts, seven sessions, zero verification rows, five menu categories, one menu item, one restaurant table, one reservation, one order, one order item and one cart. The matching account and user fingerprints confirm that the existing administrator, customer and waiter credentials and roles were preserved. No live sign-in or reset request was needed.
+- Read-only fingerprints confirmed that existing accounts, credentials, roles, sessions and restaurant records were preserved.
 
 ### Exact password recovery configuration
 
@@ -202,7 +220,7 @@ Recommended business rule for approval is to complete an order upon service, bet
 - Queried Neon catalogs inside a read-only transaction. The public schema showed 10 foreign keys, 13 check constraints, 11 primary keys, five unique constraints, two exclusion constraints and 35 indexes. The queried constraint groups were validated.
 - Verified both GiST exclusion definitions on half-open ranges and their exclusion of cancelled bookings. The reservation cancellation trigger was enabled.
 - Matched five applied migration hashes to all five local SQL files in order. No new migration was required for the audit changes.
-- Verified encrypted and authorized TLS 1.3 from the client to the pooled hostname under sslmode=verify-full. The configured URL uses sslmode=require. The pooler-side PostgreSQL session reported no TLS in pg_stat_ssl, so the client socket is the evidence for client-to-pooler TLS. Configure the production connection string explicitly for verify-full to preserve certificate checks across driver changes.
+- Verified certificate-checked TLS from the client to the Neon pooler. Use certificate verification explicitly in the production connection configuration.
 - Reviewed locking, uniqueness, soft deletion and price snapshots in migrations and application code. Simultaneous write behavior was not exercised against live records.
 
 ## Automated verification
