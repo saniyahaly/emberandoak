@@ -1,26 +1,35 @@
-@import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+﻿@import "tailwindcss";
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-forest: #172720;
+  --color-cream: #f8f5ef;
+  --color-copper: #b8864d;
+  --color-charcoal: #202420;
+  --color-ink-copper: #775026;
+  --color-rule: #ded4c6;
+  --color-background: #f8f5ef;
+  --color-foreground: #202420;
+  --font-sans: var(--font-geist-sans), Arial, sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body { background: var(--color-cream, #f8f5ef); color: var(--color-charcoal, #202420); }
+  :focus-visible { outline: 2px solid #8a572c; outline-offset: 4px; }
+  .bg-forest :focus-visible { outline-color: #e4bf95; }
+  [id] { scroll-margin-top: 2rem; }
+  button:not(:disabled), summary { cursor: pointer; }
+  ::selection { background: #e3c9aa; color: #172720; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .site-width { @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[.22em]; }
+  .brand-button { @apply inline-flex min-h-11 items-center justify-center bg-forest px-5 py-2.5 text-center text-sm font-semibold text-cream transition-colors hover:bg-[#294238]; }
+  .brand-button-light { @apply bg-[#e4bf95] text-forest hover:bg-cream; }
+  .brand-outline { @apply inline-flex min-h-11 items-center justify-center border border-current px-5 py-2.5 text-center text-sm font-semibold transition-colors hover:bg-white/10; }
+  .workspace-heading { @apply mb-7 border-b border-rule pb-6; }
 }

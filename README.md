@@ -1,36 +1,90 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+﻿# Ember & Oak
 
-## Getting Started
+Ember & Oak is a Pakistani restaurant website with table reservations, reservation-linked food pre-orders, and separate customer and staff workspaces. The menu includes 18 dishes across five categories, with prices in PKR and locally served WebP images.
 
-First, run the development server:
+## Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Next.js App Router, React, TypeScript, Tailwind CSS v4, Better Auth, Drizzle ORM, and PostgreSQL on Neon. The project uses Node.js **24.x** and npm's committed lockfile.
+
+## Roles
+
+| Role | Access |
+| --- | --- |
+| Guest | Browse the menu and featured dishes. Register a customer account or use the appropriate sign-in page. |
+| Customer | Request and cancel eligible reservations, maintain a private cart, and pre-order for a confirmed reservation. View reservation and order history. Payment is due at the restaurant. |
+| Administrator | Manage menu items and categories, tables, reservations, orders and waiter accounts. Suspend waiters or revoke their sessions as needed. |
+| Waiter | Review service orders and complete eligible pending orders during their confirmed reservation window. |
+
+Start at [localhost:3000](http://localhost:3000/). Customer sign-in is at [/login](http://localhost:3000/login) and staff sign-in is at [/staff-login](http://localhost:3000/staff-login).
+
+## Local setup
+
+Install Node.js 24 and open this repository from its root.
+
+```powershell
+npm.cmd ci
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Copy the template only when creating a fresh local configuration. Replace its placeholders privately before starting the application. Use a disposable development database for experimentation. Keep configuration files containing actual values outside Git.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Environment variable | Requirement | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Required | PostgreSQL connection URL. Use a pooled Neon URL with `sslmode=verify-full` for Vercel. |
+| `BETTER_AUTH_SECRET` | Required | Stable, independently generated random secret of at least 32 characters. Keep it server-only. |
+| `BETTER_AUTH_URL` | Required | Canonical origin. Use `http://localhost:3000` locally and the exact app HTTPS origin in production. Omit paths, queries and trailing slashes. |
+| `RESEND_API_KEY` | Optional with `PASSWORD_RESET_FROM` | Server-only, sending-scoped key for password recovery. |
+| `PASSWORD_RESET_FROM` | Optional with `RESEND_API_KEY` | Sender mailbox or sender name and mailbox on the verified sending domain. |
+| `RESERVATION_DURATION_MINUTES` | Optional | Defaults to 90 minutes. Accepted range is 15–600 whole minutes. |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Vercel supplies `VERCEL`. Keep its automatically exposed system environment variables enabled so the app can select the trusted `x-vercel-forwarded-for` header. Next.js sets `NODE_ENV` through the command being run. `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` are for the deliberate local administrator bootstrap script. Keep them out of the deployed environment. The regression suite uses `EMBER_REGRESSION_DATABASE_URL`, optional `EMBER_STEP76` and `EMBER_UI_CHROME`, and manages its own temporary mail capture.
 
-## Learn More
+## Database setup
 
-To learn more about Next.js, take a look at the following resources:
+The six committed migrations include the reservation overlap constraints, order-cancellation trigger and shared authentication rate-limit table. A fresh database needs the migrations and access to the `btree_gist` extension. Run migration commands manually against an explicitly selected target. Review its current journal and obtain approval before changing an existing database. The current Ember & Oak Neon database already has all six migrations.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```powershell
+npx.cmd drizzle-kit check
+npx.cmd drizzle-kit migrate
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The migration command above writes to its configured database. Verify the target before running it. The build and server startup have no migration or seeding hooks. `scripts/populate-menu.ts` defaults to a read-only plan for the existing Ember & Oak database. It expects the original categories and Chicken Karahi record. Its `--apply` mode is a deliberate data change.
 
-## Deploy on Vercel
+For a fresh environment, `npx.cmd tsx scripts/bootstrap-admin.ts` is the manual administrator setup command. Supply the three `ADMIN_*` values privately when running it. Waiters are created from the administrator workspace.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Development and production builds
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```powershell
+npm.cmd run dev
+npx.cmd tsc --noEmit
+npm.cmd run lint
+npm.cmd run build
+npm.cmd run start
+```
+
+Stop the development server before using the same port for the production build. Run standalone TypeScript after the build if the generated Next.js route types are missing.
+
+## Regression tests
+
+Build first. Use an empty loopback PostgreSQL database named `ember_regression_<hex>` with permission to enable `btree_gist`. Set `EMBER_REGRESSION_DATABASE_URL` privately to its connection URL. The test suite guards the loopback host and fixture database name and uses ports 3475 and 3476. Add `EMBER_STEP76=1` for menu population and CRUD tests. Set `EMBER_UI_CHROME` to a local Chromium executable to enable browser tests.
+
+```powershell
+node scripts/regression.mjs
+npm.cmd audit
+```
+
+The fixture creates synthetic accounts with per-run passwords and intercepts recovery mail.
+
+## Vercel setup after approval
+
+1. Connect a dedicated Ember & Oak GitHub repository and select `main` as the production branch. Select the Next.js preset and repository root. Use Node.js 24.x, `npm ci` and `npm run build`. Let Vercel handle the framework output directory. [Vercel project settings](https://vercel.com/docs/project-configuration/project-settings) [Node.js runtimes](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
+2. Configure the three required values in the production environment. Use a verified TLS Neon pooler endpoint near the application region. Configure a separate database and auth origin for preview environments that need data. [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)
+3. Set the canonical HTTPS origin before serving authentication traffic. Better Auth derives Secure cookies from the HTTPS base URL. Keep Vercel system variables available and confirm that requests supply Vercel's client IP header. The database limiter is shared across instances. [Better Auth options](https://better-auth.com/docs/reference/options) [Vercel request headers](https://vercel.com/docs/headers/request-headers#x-vercel-forwarded-for)
+4. Verify HTTPS sign-in and logout for all three roles, cookie flags, rate limiting behind the proxy, and menu-image loading in the deployed environment. The artwork ships with the project, and the local image-picker route includes its assets in output tracing.
+5. If enabling email recovery, set the two Resend variables and complete an inbox test. The Resend testing sender is limited to the account owner's address. General delivery requires a verified sending domain. [Resend test sender](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)
+
+## Credits and current limits
+
+[MENU-PHOTOS.md](MENU-PHOTOS.md) documents the local ImageGen illustrations, prompts and the original Wikimedia credits. [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) records the visual system. [FINAL-AUDIT.md](FINAL-AUDIT.md) records recent database and regression results.
+
+Checkout records pre-orders and payment is collected at the restaurant. Recovery works with the isolated transport fixture, with actual inbox delivery pending configuration and verification. Production proxy and cookie behavior still need staging verification.
